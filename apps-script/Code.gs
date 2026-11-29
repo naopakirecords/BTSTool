@@ -376,7 +376,12 @@ function sendSummary_(to) {
   var exp = listDocs_('contracts').filter(function (c) { if (!c.endDate) return false; var n = (Utilities.parseDate(c.endDate, CFG.TZ, 'yyyy-MM-dd').getTime() - today) / 864e5; return n >= 0 && n <= 60; });
   if (exp.length) html += '<h3 style="margin-top:18px">📄 Contracts expiring within 60 days</h3>' + exp.map(function (c) { return '<div>' + esc(L.artists[c.artistId] ? L.artists[c.artistId].name : '') + ' – ' + esc(c.title) + ' · ends ' + esc(c.endDate) + ' · renew: ' + esc(c.renew || 'undecided') + '</div>'; }).join('');
   html += '<p style="margin-top:22px"><a href="' + CFG.APP_URL + '" style="background:#3d7ef5;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open BTS</a></p></div>';
-  MailApp.sendEmail({ to: to.join(','), subject: 'BTS · Next week (' + fmt(from, 'd MMM') + ' – ' + fmt(to7 - 1, 'd MMM') + ')', htmlBody: html, name: 'BTS' });
+  // One personal email per team member (better delivery than one email with everyone in To)
+  var subject = 'BTS · Next week (' + fmt(from, 'd MMM') + ' – ' + fmt(to7 - 1, 'd MMM') + ')';
+  to.forEach(function (addr) {
+    try { MailApp.sendEmail({ to: addr, subject: subject, htmlBody: html, name: 'BTS – NAOPAKI', replyTo: CFG.ADMIN_EMAIL }); }
+    catch (e) { console.error('summary to ' + addr + ': ' + e); }
+  });
 }
 function expPaid_(x, d) { return (!x.freq || x.freq === 'once') ? !!x.paid : (x.paidDates || []).indexOf(d) >= 0; }
 function expOcc_(x, from, to) {

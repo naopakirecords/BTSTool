@@ -1,14 +1,14 @@
-import { auth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, db, doc, getDoc } from "./firebase.js?v=13";
-import { S, startSync, stopSync, onChange } from "./store.js?v=13";
-import { renderCalendar, renderTypeList, openEventEditor } from "./events.js?v=13";
-import { renderArtists, renderArtist, renderManagement, renderTeam, renderAccount, openArtistEditor, openContractEditor } from "./people.js?v=13";
-import { renderExpenses, openExpenseEditor } from "./expenses.js?v=13";
-import { renderTasks, openTaskEditor } from "./tasks.js?v=13";
-import { renderLinks } from "./links.js?v=13";
-import { showWelcome, seenWelcome, maybeWhatsNew } from "./onboard.js?v=13";
-import { renderHome, renderDocs, renderEquipment, renderLocations, renderActivity, maybeSundayPopup, openDocUpload, openEquipEditor } from "./misc.js?v=13";
-import { renderHelp } from "./help.js?v=13";
-import { esc, $, $$, modal, toast } from "./util.js?v=13";
+import { auth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, db, doc, getDoc } from "./firebase.js?v=14";
+import { S, startSync, stopSync, onChange } from "./store.js?v=14";
+import { renderCalendar, renderTypeList, openEventEditor } from "./events.js?v=14";
+import { renderArtists, renderArtist, renderManagement, renderTeam, renderAccount, openArtistEditor, openContractEditor } from "./people.js?v=14";
+import { renderExpenses, openExpenseEditor } from "./expenses.js?v=14";
+import { renderTasks, openTaskEditor } from "./tasks.js?v=14";
+import { renderLinks } from "./links.js?v=14";
+import { showWelcome, seenWelcome, maybeWhatsNew } from "./onboard.js?v=14";
+import { renderHome, renderDocs, renderEquipment, renderLocations, renderActivity, maybeSundayPopup, openDocUpload, openEquipEditor } from "./misc.js?v=14";
+import { renderHelp } from "./help.js?v=14";
+import { esc, $, $$, modal, toast } from "./util.js?v=14";
 
 const app = document.getElementById("app");
 const NAV = [

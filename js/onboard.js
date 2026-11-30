@@ -1,5 +1,5 @@
-import { S } from "./store.js?v=13";
-import { esc, $, $$, modal } from "./util.js?v=13";
+import { S } from "./store.js?v=14";
+import { esc, $, $$, modal } from "./util.js?v=14";
 
 const KEY = "bts-welcome-v1";
 const NEWS_KEY = "bts-news-seen";
@@ -100,6 +100,7 @@ export const GCAL_HELP = `
 
 /* What's new: add an entry here with every update; people who already did the tour get a pop-up once. */
 export const WHATS_NEW = [
+  { id: "2026-12-icon", date: "Dec 2026", title: "🔄 New BTS app icon", body: `<p>BTS now uses the new <b>NAOPAKI seal</b> as its icon (browser tab and home screen).</p><ul><li><b>Android / computer:</b> the installed app picks up the new icon by itself within a day or so.</li><li><b>iPhone:</b> iPhones keep the old icon. To get the new one, press and hold the BTS icon → <b>Remove App</b> → <b>Remove from Home Screen</b>, then open the site in Safari again and do <b>Share → Add to Home Screen</b>. You stay logged in.</li></ul>` },
   { id: "2026-11-tasks", date: "Nov 2026", title: "✅ Tasks – shared to-do list", body: TASKS_HELP },
   { id: "2026-11-gcal-guide", date: "Nov 2026", title: "📅 How to add things from Google Calendar", body: GCAL_HELP },
   { id: "2026-11-expenses", date: "Nov 2026", title: "💶 Expenses", body: EXPENSES_HELP },

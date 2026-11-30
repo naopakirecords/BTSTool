@@ -1,6 +1,6 @@
-import { db, auth, collection, doc, onSnapshot, writeBatch, query, orderBy, limit, deleteDoc, setDoc } from "./firebase.js?v=12";
-import { CONFIG } from "./config.js?v=12";
-import { uid } from "./util.js?v=12";
+import { db, auth, collection, doc, onSnapshot, writeBatch, query, orderBy, limit, deleteDoc, setDoc } from "./firebase.js?v=13";
+import { CONFIG } from "./config.js?v=13";
+import { uid } from "./util.js?v=13";
 
 export const COLS = ["members", "artists", "contracts", "events", "equipment", "locations", "docs", "links", "expenses", "tasks", "taskComments"];
 export const S = { user: null, me: null, activity: [], loaded: new Set() };

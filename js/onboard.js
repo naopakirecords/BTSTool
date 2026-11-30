@@ -1,5 +1,5 @@
-import { S } from "./store.js?v=12";
-import { esc, $, $$, modal } from "./util.js?v=12";
+import { S } from "./store.js?v=13";
+import { esc, $, $$, modal } from "./util.js?v=13";
 
 const KEY = "bts-welcome-v1";
 const NEWS_KEY = "bts-news-seen";

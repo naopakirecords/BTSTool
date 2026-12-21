@@ -63,6 +63,13 @@ function doPost(e) {
       }
       case 'trash': ownFile_(req.id).setTrashed(true); return json_({ ok: true });
       case 'summaryTest': sendSummary_([user.email]); return json_({ ok: true });
+      case 'notifyEvent': {
+        var ev = getDoc_('events', req.id);
+        if (!ev || ev.deleted) throw new Error('Event not found');
+        var n = sendNewEventEmail_(ev, lookups_());
+        patchDoc_('events', ev.id, { notifiedAt: Date.now() });
+        return json_({ ok: true, sent: n });
+      }
     }
     return json_({ ok: false, error: 'Unknown action' });
   } catch (err) {
@@ -110,10 +117,61 @@ function syncNow() {
   if (!lock.tryLock(25000)) return;
   try {
     pushChanges_(); adoptFromPrimary_(); pullChanges_();
+    try { notifyNew_(); } catch (e) { console.error('notify: ' + e); }
     var last = Number(PROPS.getProperty('LAST_SHARE') || 0);
     if (Date.now() - last > 10 * 60 * 1000) { shareCalendar_(); PROPS.setProperty('LAST_SHARE', String(Date.now())); }
   }
   finally { lock.releaseLock(); }
+}
+
+/**
+ * Emails every active team member when a new shoot / session / meeting / management item
+ * is added (in the tool or in the BTS Google calendar). Each event is announced once.
+ */
+function notifyNew_() {
+  var cur = PROPS.getProperty('NOTIFY_CURSOR');
+  if (!cur) { PROPS.setProperty('NOTIFY_CURSOR', String(Date.now())); return; } // start fresh, no backlog
+  var r = fs_(':runQuery', 'post', { structuredQuery: { from: [{ collectionId: 'events' }], where: { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'GREATER_THAN', value: { integerValue: String(cur) } } }, orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }], limit: 50 } });
+  var docs = (r || []).filter(function (x) { return x.document; }).map(function (x) { return decDoc_(x.document); });
+  if (!docs.length) return;
+  var L = null, max = Number(cur);
+  for (var i = 0; i < docs.length; i++) {
+    var e = docs[i], c = Number(e.createdAt || 0);
+    if (Date.now() - c < 45 * 1000) break; // brand new: wait a minute so all details are saved, pick it up next run
+    max = Math.max(max, c);
+    if (e.notifiedAt || e.deleted) continue;
+    L = L || lookups_();
+    sendNewEventEmail_(e, L);
+    patchDoc_('events', e.id, { notifiedAt: Date.now() });
+  }
+  PROPS.setProperty('NOTIFY_CURSOR', String(max));
+}
+function sendNewEventEmail_(e, L) {
+  var N = { shoot: '🎬 New shoot', recording: '🎙️ New recording session', management: '📋 New management item', meeting: '🤝 New team meeting', unsorted: '📅 New calendar item' };
+  var C = { shoot: '#f59e0b', recording: '#22d3ee', management: '#a78bfa', meeting: '#34d399', unsorted: '#94a3b8' };
+  var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var fmt = function (ms, p) { return Utilities.formatDate(new Date(Number(ms)), CFG.TZ, p); };
+  var type = e.type || 'unsorted';
+  var when = e.allDay ? fmt(e.start, 'EEEE d MMMM yyyy') + ' · all day' : fmt(e.start, 'EEEE d MMMM yyyy · HH:mm') + '–' + fmt(e.end, 'HH:mm');
+  var loc = e.locationId && L.locations[e.locationId] ? [L.locations[e.locationId].name, L.locations[e.locationId].address].filter(String).join(', ') : (e.locationText || '');
+  var team = (e.memberIds || []).map(function (m) { return L.members[m] ? L.members[m].name : m; }).join(', ');
+  var gear = (e.equipmentIds || []).map(function (q) { var i = L.equipment[q]; return i ? (i.number ? i.number + ' ' : '') + i.name : '?'; }).join(', ');
+  var by = e.createdBy === 'google-calendar' ? 'Google Calendar' : (L.members[e.createdBy] ? L.members[e.createdBy].name : (e.updatedByName || ''));
+  var rows = [['When', when], ['Kind', e.subtype || ''], ['Artist', e.artistId && L.artists[e.artistId] ? L.artists[e.artistId].name : ''], ['Where', loc + (e.travelMin ? ' (' + e.travelMin + ' min travel each way)' : '')],
+    ['Team', team], ['Equipment', gear], [type === 'meeting' ? 'Agenda' : 'Brief', e.brief || ''], ['Online link', e.link || ''], ['Added by', by]].filter(function (r) { return r[1]; });
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;color:#111">' +
+    '<div style="border-left:5px solid ' + C[type] + ';padding:4px 12px;margin-bottom:12px"><div style="color:#666;font-size:13px">' + esc(N[type]) + ' in BTS</div>' +
+    '<h2 style="margin:4px 0 0">' + esc(e.title || 'Untitled') + '</h2></div><table style="border-collapse:collapse;font-size:14px">' +
+    rows.map(function (r) { return '<tr><td style="padding:4px 14px 4px 0;color:#666;vertical-align:top">' + esc(r[0]) + '</td><td style="padding:4px 0;white-space:pre-wrap">' + esc(r[1]) + '</td></tr>'; }).join('') +
+    '</table><p style="margin-top:20px"><a href="' + CFG.APP_URL + '#/calendar" style="background:#3d7ef5;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open in BTS</a></p>' +
+    '<p style="color:#999;font-size:12px">It is also in the shared BTS Google calendar. You get this email whenever something new is added.</p></div>';
+  var subject = N[type].replace(/^\S+\s/, 'New ') .replace(/^New New/, 'New') + ': ' + (e.title || 'Untitled') + ' · ' + (e.allDay ? fmt(e.start, 'd MMM') : fmt(e.start, 'd MMM HH:mm'));
+  var n = 0;
+  listDocs_('members').filter(function (m) { return m.active !== false; }).forEach(function (m) {
+    try { MailApp.sendEmail({ to: m.id, subject: 'BTS · ' + subject, htmlBody: html, name: 'BTS – NAOPAKI', replyTo: CFG.ADMIN_EMAIL }); n++; }
+    catch (err) { console.error('new-event mail to ' + m.id + ': ' + err); }
+  });
+  return n;
 }
 
 /**

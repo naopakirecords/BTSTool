@@ -1,4 +1,4 @@
-import { showWelcome, showWhatsNew, GCAL_HELP, TASKS_HELP } from "./onboard.js?v=14";
+import { showWelcome, showWhatsNew, GCAL_HELP, TASKS_HELP } from "./onboard.js?v=15";
 export function renderHelp(root) {
   root.innerHTML = `<div class="topbar"><h1>Help</h1><div class="btns"><button class="btn" data-news>✨ What&#39;s new</button><button class="btn primary" data-tour>▶ Welcome tour & install steps</button></div></div>
   <div class="card help">
@@ -122,6 +122,9 @@ export function renderHelp(root) {
   <h2 id="h-google">13. Adding things from Google Calendar</h2>
   <p>Everything lives in <b>one shared Google calendar called BTS</b>, owned by the company account. Every team member gets edit access to it automatically when the admin adds them. Only that calendar is synced, never anyone's personal calendar.</p>
   ${GCAL_HELP}
+
+  <h2 id="h-newmail">13b. Email when something new is added</h2>
+  <p>When anyone adds a new shoot, recording session, team meeting or management item – in the tool or in the BTS Google calendar – every team member gets an email about a minute later with all the details and an <b>Open in BTS</b> button. Each item is announced once (later edits don't send more emails). Check Spam/Promotions if they don't arrive and mark them “Not spam”.</p>
 
   <h2 id="h-sum">14. Sunday summary</h2>
   <p>Every Sunday at 18:00 everyone on the team gets an email with next week's shoots, sessions and management items (day by day, with times, locations, team and gear), plus any clashes and contracts expiring soon. The same summary pops up in the tool the first time you open it on Sunday and is always on Home.</p>

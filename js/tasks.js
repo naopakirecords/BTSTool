@@ -1,7 +1,7 @@
-import { S, byId, events, save, remove, memberName, artistName, setRaw } from "./store.js?v=16";
-import { arrayUnion } from "./firebase.js?v=16";
-import { historyModal } from "./events.js?v=16";
-import { esc, $, $$, modal, toast, confirmBox, opt, val, fmtDay, fmtDateShort, todayISO, daysUntil, ago, TYPES, linkify } from "./util.js?v=16";
+import { S, byId, events, save, remove, memberName, artistName, setRaw } from "./store.js?v=17";
+import { arrayUnion } from "./firebase.js?v=17";
+import { historyModal } from "./events.js?v=17";
+import { esc, $, $$, modal, toast, confirmBox, opt, val, fmtDay, fmtDateShort, todayISO, daysUntil, ago, TYPES, linkify } from "./util.js?v=17";
 
 const saveErr = (e) => {
   console.error(e);
@@ -127,7 +127,7 @@ export function openTaskEditor(id, preset = {}) {
       cs.filter((c) => (c.mentions || []).includes(S.me.id) && !(c.seenBy || []).includes(S.me.id)).forEach((c) => setRaw("taskComments", c.id, { seenBy: arrayUnion(S.me.id) }).catch(() => {}));
     };
     drawComments();
-    import("./store.js?v=16").then((mod) => { unsub = mod.onChange(() => { if (document.body.contains(el)) drawComments(); }); });
+    import("./store.js?v=17").then((mod) => { unsub = mod.onChange(() => { if (document.body.contains(el)) drawComments(); }); });
     $$("[data-tag]", el).forEach((b) => b.onclick = () => { const ta = $("[name=comment]", el); ta.value = (ta.value && !ta.value.endsWith(" ") ? ta.value + " " : ta.value) + "@" + b.dataset.tag + " "; ta.focus(); });
     $("[data-post]", el).onclick = async () => {
       const text = $("[name=comment]", el).value.trim();

@@ -1,12 +1,12 @@
-import { openDocUpload, openDoc } from "./misc.js?v=16";
-import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=16";
-import { expensesOnDay, expenseRow, bindExpenseRows, openExpenseEditor } from "./expenses.js?v=16";
-import { S, byId, events, live, save, memberName, artistName, artistIdsOf, artistNames, equipLabel, locName, setRaw, delRaw, uid, onChange } from "./store.js?v=16";
-import { findConflicts, freeMembers, freeEquipment, nextFreeSlot, equipmentBusy, memberBusy } from "./conflicts.js?v=16";
+import { openDocUpload, openDoc } from "./misc.js?v=17";
+import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=17";
+import { expensesOnDay, expenseRow, bindExpenseRows, openExpenseEditor } from "./expenses.js?v=17";
+import { S, byId, events, live, save, memberName, artistName, artistIdsOf, artistNames, equipLabel, locName, setRaw, delRaw, uid, onChange } from "./store.js?v=17";
+import { findConflicts, freeMembers, freeEquipment, nextFreeSlot, equipmentBusy, memberBusy } from "./conflicts.js?v=17";
 import {
   esc, $, $$, modal, toast, confirmBox, opt, fmtDT, fmtDate, fmtDateShort, fmtTime, money, hoursOf, toDateInput, toTimeInput,
   fromInputs, TYPES, SUBTYPES, EQUIP_CATS, startOfDay, addDays, TYPE_ORDER, NO_GEAR, linkify,
-} from "./util.js?v=16";
+} from "./util.js?v=17";
 
 export const paidOf = (e) => (e.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 export const owedOf = (e) => e.status === "cancelled" ? 0 : Math.max(0, (Number(e.price) || 0) - paidOf(e));

@@ -1,11 +1,11 @@
-import { S, byId, events, save, remove, live, artistName, memberName, hasArtist, setRaw, callScript, scriptReady } from "./store.js?v=16";
-import { createLogin, auth, sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential, signOut } from "./firebase.js?v=16";
-import { eventRow, bindEventRows, openEventEditor, owedOf, paidOf, historyModal, activityHTML } from "./events.js?v=16";
-import { openDocUpload, docRow, bindDocRows } from "./misc.js?v=16";
-import { showWelcome } from "./onboard.js?v=16";
-import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=16";
-import { expenseRow, bindExpenseRows, openExpenseEditor, occurrences } from "./expenses.js?v=16";
-import { esc, $, $$, modal, toast, confirmBox, opt, val, fmtDate, fmtDay, money, todayISO, daysUntil, TYPES, CONTRACT_TYPES, linkify, hoursOf } from "./util.js?v=16";
+import { S, byId, events, save, remove, live, artistName, memberName, hasArtist, setRaw, callScript, scriptReady } from "./store.js?v=17";
+import { createLogin, auth, sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential, signOut } from "./firebase.js?v=17";
+import { eventRow, bindEventRows, openEventEditor, owedOf, paidOf, historyModal, activityHTML } from "./events.js?v=17";
+import { openDocUpload, docRow, bindDocRows } from "./misc.js?v=17";
+import { showWelcome } from "./onboard.js?v=17";
+import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=17";
+import { expenseRow, bindExpenseRows, openExpenseEditor, occurrences } from "./expenses.js?v=17";
+import { esc, $, $$, modal, toast, confirmBox, opt, val, fmtDate, fmtDay, money, todayISO, daysUntil, TYPES, CONTRACT_TYPES, linkify, hoursOf } from "./util.js?v=17";
 
 // ─────────── Artists ───────────
 export function artistStats(a) {

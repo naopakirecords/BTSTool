@@ -153,11 +153,11 @@ function sendNewEventEmail_(e, L) {
   var fmt = function (ms, p) { return Utilities.formatDate(new Date(Number(ms)), CFG.TZ, p); };
   var type = e.type || 'unsorted';
   var when = e.allDay ? fmt(e.start, 'EEEE d MMMM yyyy') + ' · all day' : fmt(e.start, 'EEEE d MMMM yyyy · HH:mm') + '–' + fmt(e.end, 'HH:mm');
-  var loc = e.locationId && L.locations[e.locationId] ? [L.locations[e.locationId].name, L.locations[e.locationId].address].filter(String).join(', ') : (e.locationText || '');
+  var loc = e.locationId && L.locations[e.locationId] ? [L.locations[e.locationId].name, L.locations[e.locationId].address].filter(String).join(', ') : oneTimeLoc_(e);
   var team = (e.memberIds || []).map(function (m) { return L.members[m] ? L.members[m].name : m; }).join(', ');
   var gear = (e.equipmentIds || []).map(function (q) { var i = L.equipment[q]; return i ? (i.number ? i.number + ' ' : '') + i.name : '?'; }).join(', ');
   var by = e.createdBy === 'google-calendar' ? 'Google Calendar' : (L.members[e.createdBy] ? L.members[e.createdBy].name : (e.updatedByName || ''));
-  var rows = [['When', when], ['Kind', e.subtype || ''], ['Artist', e.artistId && L.artists[e.artistId] ? L.artists[e.artistId].name : ''], ['Where', loc + (e.travelMin ? ' (' + e.travelMin + ' min travel each way)' : '')],
+  var rows = [['When', when], ['Kind', e.subtype || ''], [artistIds_(e).length > 1 ? 'Artists' : 'Artist', artistNames_(e, L)], ['Where', loc + (e.travelMin ? ' (' + e.travelMin + ' min travel each way)' : '')],
     ['Team', team], ['Equipment', gear], [type === 'meeting' ? 'Agenda' : 'Brief', e.brief || ''], ['Online link', e.link || ''], ['Added by', by]].filter(function (r) { return r[1]; });
   var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;color:#111">' +
     '<div style="border-left:5px solid ' + C[type] + ';padding:4px 12px;margin-bottom:12px"><div style="color:#666;font-size:13px">' + esc(N[type]) + ' in BTS</div>' +
@@ -264,10 +264,10 @@ function pushOne_(e, L) {
 function resource_(e, L) {
   var tag = TAGS[e.type];
   var loc = e.locationId && L.locations[e.locationId];
-  var location = loc ? [loc.name, loc.address].filter(String).join(', ') : (e.locationText || e.link || '');
+  var location = loc ? [loc.name, loc.address].filter(String).join(', ') : (oneTimeLoc_(e) || e.link || '');
   var lines = [];
   if (e.subtype) lines.push('Kind: ' + e.subtype);
-  if (e.artistId && L.artists[e.artistId]) lines.push('Artist: ' + L.artists[e.artistId].name);
+  if (artistNames_(e, L)) lines.push((artistIds_(e).length > 1 ? 'Artists: ' : 'Artist: ') + artistNames_(e, L));
   if (e.travelMin) lines.push('Travel: ' + e.travelMin + ' min each way');
   if ((e.memberIds || []).length) lines.push('Team: ' + e.memberIds.map(function (m) { return L.members[m] ? L.members[m].name : m; }).join(', '));
   if ((e.equipmentIds || []).length) lines.push('Equipment: ' + e.equipmentIds.map(function (q) { var i = L.equipment[q]; return i ? (i.number ? i.number + ' ' : '') + i.name : '?'; }).join(', '));
@@ -359,7 +359,7 @@ function pullOne_(g) {
     log_('created', id, d.title, []);
     return;
   }
-  if ((g.location || '') !== (ex.gcalLocation || '')) { d.locationId = ''; d.locationText = g.location || ''; d.gcalLocation = g.location || ''; }
+  if ((g.location || '') !== (ex.gcalLocation || '')) { d.locationId = ''; d.locationText = g.location || ''; d.locationAddr = ''; d.gcalLocation = g.location || ''; }
   var changes = [];
   ['title', 'start', 'end', 'type', 'status', 'locationText', 'allDay'].forEach(function (k) {
     if (k in d && String(d[k]) !== String(ex[k] === undefined ? '' : ex[k])) changes.push({ f: k, from: String(ex[k] === undefined ? '' : ex[k]), to: String(d[k]) });
@@ -368,6 +368,9 @@ function pullOne_(g) {
   patchDoc_('events', id, d);
   log_('updated', id, d.title, changes);
 }
+function artistIds_(e) { return (e.artistIds && e.artistIds.length) ? e.artistIds : (e.artistId ? [e.artistId] : []); }
+function artistNames_(e, L) { return artistIds_(e).map(function (a) { return L.artists[a] ? L.artists[a].name : ''; }).filter(String).join(' & '); }
+function oneTimeLoc_(e) { return [e.locationText, e.locationAddr].filter(function (x) { return x; }).join(', '); }
 function stripHtml_(s) { return String(s).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim(); }
 function merge_(a, b) { for (var k in b) a[k] = b[k]; return a; }
 function log_(action, docId, label, changes) {
@@ -408,12 +411,12 @@ function sendSummary_(to) {
     html += '<h3 style="margin:16px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px">' + fmt(d, 'EEEE d MMM') + '</h3>';
     if (!de.length) { html += '<div style="color:#999">Free</div>'; continue; }
     de.forEach(function (e) {
-      var loc = e.locationId && L.locations[e.locationId] ? L.locations[e.locationId].name : (e.locationText || '');
+      var loc = e.locationId && L.locations[e.locationId] ? L.locations[e.locationId].name : oneTimeLoc_(e);
       var team = (e.memberIds || []).map(function (m) { return L.members[m] ? L.members[m].name : m; }).join(', ');
       var gear = (e.equipmentIds || []).map(function (q) { var i = L.equipment[q]; return i ? (i.number ? i.number + ' ' : '') + i.name : '?'; }).join(', ');
       html += '<div style="border-left:4px solid ' + C[e.type || 'unsorted'] + ';padding:4px 10px;margin:6px 0">' +
         '<b>' + (e.allDay ? 'All day' : fmt(e.start, 'HH:mm') + '–' + fmt(e.end, 'HH:mm')) + ' · ' + esc(e.title) + '</b> <span style="color:#777">(' + N[e.type || 'unsorted'] + (e.subtype ? ' · ' + esc(e.subtype) : '') + ')</span>' +
-        (e.artistId && L.artists[e.artistId] ? '<br>🎤 ' + esc(L.artists[e.artistId].name) : '') +
+        (artistNames_(e, L) ? '<br>🎤 ' + esc(artistNames_(e, L)) : '') +
         (loc ? '<br>📍 ' + esc(loc) + (e.travelMin ? ' (' + e.travelMin + ' min travel)' : '') : '') +
         (team ? '<br>👥 ' + esc(team) : '') + (gear ? '<br>🎥 ' + esc(gear) : '') +
         (e.type === 'meeting' && e.brief ? '<br>📝 Agenda: ' + esc(String(e.brief).split('\n').filter(String).join(' · ')) : '') +
@@ -467,7 +470,7 @@ function clashes_(evs) {
     var a = evs[i], b = evs[j], wa = w(a), wb = w(b);
     if (!(wa[0] < wb[1] && wb[0] < wa[1])) continue;
     var shared = (a.memberIds || []).filter(function (x) { return (b.memberIds || []).indexOf(x) >= 0; }).length + (a.equipmentIds || []).filter(function (x) { return (b.equipmentIds || []).indexOf(x) >= 0; }).length;
-    if (shared || (a.artistId && a.artistId === b.artistId) || (a.locationId && a.locationId === b.locationId)) out.push(a.title + ' ↔ ' + b.title);
+    if (shared || artistIds_(a).some(function (x) { return artistIds_(b).indexOf(x) >= 0; }) || (a.locationId && a.locationId === b.locationId)) out.push(a.title + ' ↔ ' + b.title);
   }
   return out;
 }

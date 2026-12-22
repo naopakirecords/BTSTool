@@ -1,12 +1,12 @@
-import { openDocUpload, openDoc } from "./misc.js?v=15";
-import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=15";
-import { expensesOnDay, expenseRow, bindExpenseRows, openExpenseEditor } from "./expenses.js?v=15";
-import { S, byId, events, live, save, memberName, artistName, equipLabel, locName, setRaw, delRaw, uid, onChange } from "./store.js?v=15";
-import { findConflicts, freeMembers, freeEquipment, nextFreeSlot, equipmentBusy, memberBusy } from "./conflicts.js?v=15";
+import { openDocUpload, openDoc } from "./misc.js?v=16";
+import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=16";
+import { expensesOnDay, expenseRow, bindExpenseRows, openExpenseEditor } from "./expenses.js?v=16";
+import { S, byId, events, live, save, memberName, artistName, artistIdsOf, artistNames, equipLabel, locName, setRaw, delRaw, uid, onChange } from "./store.js?v=16";
+import { findConflicts, freeMembers, freeEquipment, nextFreeSlot, equipmentBusy, memberBusy } from "./conflicts.js?v=16";
 import {
   esc, $, $$, modal, toast, confirmBox, opt, fmtDT, fmtDate, fmtDateShort, fmtTime, money, hoursOf, toDateInput, toTimeInput,
   fromInputs, TYPES, SUBTYPES, EQUIP_CATS, startOfDay, addDays, TYPE_ORDER, NO_GEAR, linkify,
-} from "./util.js?v=15";
+} from "./util.js?v=16";
 
 export const paidOf = (e) => (e.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 export const owedOf = (e) => e.status === "cancelled" ? 0 : Math.max(0, (Number(e.price) || 0) - paidOf(e));
@@ -24,7 +24,7 @@ export function eventRow(e, { showDate = true } = {}) {
       <div class="meta">
         ${showDate ? `<span>${e.allDay ? esc(fmtDate(e.start)) + " · all day" : esc(fmtDT(e.start)) + "–" + esc(fmtTime(e.end))}</span>` : `<span>${e.allDay ? "All day" : esc(fmtTime(e.start)) + "–" + esc(fmtTime(e.end))}</span>`}
         <span>${t.icon} ${esc(e.subtype || t.label)}</span>
-        ${e.artistId ? `<span>🎤 ${esc(artistName(e.artistId))}</span>` : ""}
+        ${artistIdsOf(e).length ? `<span>🎤 ${esc(artistNames(e))}</span>` : ""}
         ${locName(e) ? `<span>📍 ${esc(locName(e))}${e.travelMin ? ` (+${esc(e.travelMin)} min travel)` : ""}</span>` : ""}
         ${crew ? `<span>👥 ${esc(crew)}</span>` : ""}
         ${(e.equipmentIds || []).length ? `<span>🎥 ${(e.equipmentIds || []).length} items</span>` : ""}
@@ -45,13 +45,13 @@ export function openEventEditor(id, preset = {}) {
   const ex = id ? byId("events", id) : null;
   const now = new Date(); now.setMinutes(0, 0, 0); now.setHours(now.getHours() + 1);
   const st = ex ? JSON.parse(JSON.stringify(ex)) : {
-    type: preset.type || "shoot", subtype: "", title: "", artistId: preset.artistId || "", status: "planned",
+    type: preset.type || "shoot", subtype: "", title: "", artistIds: preset.artistId ? [preset.artistId] : [], status: "planned",
     start: preset.start || now.getTime(), end: (preset.start || now.getTime()) + (preset.type === "meeting" ? 1 : 4) * 36e5, allDay: false,
     locationId: "", locationText: "", travelMin: 0, memberIds: S.me ? [S.me.id] : [], equipmentIds: [],
     price: "", payments: [], notes: "", brief: "", callNotes: "", docIds: [], link: "",
   };
   if (!ex && preset.type === "meeting") st.memberIds = S.members.filter((x) => x.active !== false).map((x) => x.id);
-  st.memberIds = st.memberIds || []; st.equipmentIds = st.equipmentIds || []; st.payments = st.payments || []; st.docIds = st.docIds || [];
+  st.artistIds = artistIdsOf(st).slice(); st.memberIds = st.memberIds || []; st.equipmentIds = st.equipmentIds || []; st.payments = st.payments || []; st.docIds = st.docIds || [];
   const isNew = !ex;
 
   const m = modal(`
@@ -61,8 +61,9 @@ export function openEventEditor(id, preset = {}) {
       <div class="field"><label>Kind</label><select name="subtype"></select></div>
       <div class="field"><label>Status</label><select name="status">${opt("planned", "Planned", st.status)}${opt("done", "Done", st.status)}${opt("cancelled", "Cancelled", st.status)}</select></div>
     </div>
-    <div class="field"><label>Artist</label><select name="artistId"></select>
-      <input name="newArtist" placeholder="New artist name" style="display:none;margin-top:6px"></div>
+    <div class="field"><label>Artist(s) <span class="dim">(tap to add more for a collab)</span></label><div class="chips" data-artsel></div>
+      <div class="row" style="margin-top:6px;align-items:center"><select name="addArtist" style="flex:1 1 200px"></select>
+      <input name="newArtist" placeholder="New artist name" style="display:none;flex:1 1 200px"><button type="button" class="btn sm" data-addart style="display:none;flex:0 0 auto">Add</button></div></div>
     <div class="field"><label>Title <span class="dim">(optional – defaults to “Artist – Kind”)</span></label><input name="title" value="${esc(st.title)}" placeholder="e.g. Valentino – Music video"></div>
     <div class="row">
       <div class="field"><label>Date</label><input type="date" name="date" value="${toDateInput(st.start)}"></div>
@@ -72,7 +73,8 @@ export function openEventEditor(id, preset = {}) {
     </div>
     <div class="row">
       <div class="field"><label>Location</label><select name="locationId"></select>
-        <div data-newloc style="display:none;margin-top:6px" class="row"><input name="newLocName" placeholder="Location name"><input name="newLocAddr" placeholder="Address (optional)"></div></div>
+        <div data-newloc style="display:none;margin-top:6px" class="row"><input name="newLocName" placeholder="Location name"><input name="newLocAddr" placeholder="Address (optional)"></div>
+        <div data-onceloc style="display:none;margin-top:6px" class="row"><input name="onceName" placeholder="Place (e.g. Rina's flat, Bankya woods)" value="${esc(st.locationText || "")}"><input name="onceAddr" placeholder="Address or Google Maps link (optional)" value="${esc(st.locationAddr || "")}"></div></div>
       <div class="field" style="flex:0 1 150px"><label>Travel time (min, each way)</label><input type="number" name="travelMin" min="0" step="5" value="${esc(st.travelMin || 0)}"></div>
     </div>
     <div class="field" data-linkf><label>Online meeting link <span class="dim">(Google Meet, Zoom… optional)</span></label><input name="link" value="${esc(st.link || "")}" placeholder="https://meet.google.com/…"></div>
@@ -104,7 +106,6 @@ export function openEventEditor(id, preset = {}) {
   function readForm() {
     st.subtype = $("[name=subtype]", el).value;
     st.status = $("[name=status]", el).value;
-    st.artistId = $("[name=artistId]", el).value;
     st.title = $("[name=title]", el).value.trim();
     st.allDay = $("[name=allDay]", el).checked;
     const date = $("[name=date]", el).value;
@@ -115,6 +116,8 @@ export function openEventEditor(id, preset = {}) {
       st.end = st.start + Math.round(h * 36e5);
     }
     st.locationId = $("[name=locationId]", el).value;
+    if (st.locationId === "__once") { st.locationText = $("[name=onceName]", el).value.trim(); st.locationAddr = $("[name=onceAddr]", el).value.trim(); }
+    else if (st.locationId) { st.locationText = ""; st.locationAddr = ""; }
     st.travelMin = parseInt($("[name=travelMin]", el).value) || 0;
     st.link = $("[name=link]", el).value.trim();
     st.brief = $("[name=brief]", el).value; st.notes = $("[name=notes]", el).value; st.callNotes = $("[name=callNotes]", el).value;
@@ -148,11 +151,16 @@ export function openEventEditor(id, preset = {}) {
   }
   function renderArtists() {
     const arts = [...S.artists].sort((a, b) => a.name.localeCompare(b.name));
-    $("[name=artistId]", el).innerHTML = opt("", "— none —", st.artistId) + arts.map((a) => opt(a.id, a.name + (a.managed ? " ★" : ""), st.artistId)).join("") + opt("__new", "+ New artist…", st.artistId);
+    $("[data-artsel]", el).innerHTML = st.artistIds.map((id) => `<span class="chip on" data-rmart="${esc(id)}" title="Remove">🎤 ${esc(artistName(id) || "?")} ✕</span>`).join("") || '<span class="dim">No artist</span>';
+    $("[name=addArtist]", el).innerHTML = opt("", st.artistIds.length ? "+ Add another artist (collab)…" : "+ Choose artist…", "") + arts.filter((a) => !st.artistIds.includes(a.id)).map((a) => opt(a.id, a.name + (a.managed ? " ★" : ""), "")).join("") + opt("__new", "+ New artist…", "");
+    $$("[data-rmart]", el).forEach((c) => c.onclick = () => { st.artistIds = st.artistIds.filter((x) => x !== c.dataset.rmart); renderArtists(); renderConflicts(); });
   }
   function renderLocations() {
     const locs = [...S.locations].sort((a, b) => a.name.localeCompare(b.name));
-    $("[name=locationId]", el).innerHTML = opt("", st.locationText ? `“${st.locationText}” (from Google)` : "— none —", st.locationId) + locs.map((l) => opt(l.id, l.name, st.locationId)).join("") + opt("__new", "+ New location…", st.locationId);
+    const onceSel = !st.locationId && (st.locationText || st.locationAddr) ? "__once" : st.locationId;
+    $("[name=locationId]", el).innerHTML = opt("", "— none —", onceSel) + opt("__once", st.locationText || st.locationAddr ? `📍 ${st.locationText || st.locationAddr} (one-time)` : "📍 One-time location – just for this booking", onceSel)
+      + (locs.length ? `<optgroup label="Saved locations">${locs.map((l) => opt(l.id, l.name, onceSel)).join("")}</optgroup>` : "") + opt("__new", "+ New saved location (reuse later)…", onceSel);
+    $("[data-onceloc]", el).style.display = onceSel === "__once" ? "" : "none";
   }
   function renderMembers() {
     const mem = S.members.filter((x) => x.active !== false || st.memberIds.includes(x.id));
@@ -187,7 +195,7 @@ export function openEventEditor(id, preset = {}) {
   }
   let conflicts = [];
   function renderConflicts() {
-    const cand = { ...st, id: ex?.id, artistId: st.artistId === "__new" ? "" : st.artistId, locationId: st.locationId === "__new" ? "" : st.locationId };
+    const cand = { ...st, id: ex?.id, artistId: st.artistIds[0] || "", locationId: st.locationId === "__new" || st.locationId === "__once" ? "" : st.locationId };
     conflicts = findConflicts(cand);
     const box = $("[data-conflicts]", el);
     if (!conflicts.length) { box.innerHTML = `<div class="alert info">✓ No clashes – team, equipment, artist and location are all free (travel time included).</div>`; $("[data-save]", el).disabled = false; return; }
@@ -243,9 +251,23 @@ export function openEventEditor(id, preset = {}) {
   $("[data-updoc]", el).onclick = () => openDocUpload({ category: "Other", eventId: ex?.id || "", onDone: (id) => { st.docIds.push(id); setTimeout(renderDocs, 400); } });
 
   $$("[data-typetabs] button", el).forEach((b) => b.onclick = () => { readForm(); st.type = b.dataset.t; st.subtype = ""; if (NO_GEAR.has(st.type)) st.equipmentIds = []; renderType(); renderEquip(); renderConflicts(); });
-  $("[name=artistId]", el).onchange = (e) => { $("[name=newArtist]", el).style.display = e.target.value === "__new" ? "" : "none"; readForm(); renderConflicts(); };
+  $("[name=addArtist]", el).onchange = (e) => {
+    const v = e.target.value, isNewA = v === "__new";
+    $("[name=newArtist]", el).style.display = isNewA ? "" : "none"; $("[data-addart]", el).style.display = isNewA ? "" : "none";
+    if (isNewA) { $("[name=newArtist]", el).focus(); return; }
+    if (v && !st.artistIds.includes(v)) st.artistIds.push(v);
+    renderArtists(); renderConflicts();
+  };
+  $("[data-addart]", el).onclick = async () => {
+    const n = $("[name=newArtist]", el).value.trim();
+    if (!n) return toast("Type the new artist's name", true);
+    try { const id = await save("artists", null, { name: n, managed: false }, n); st.artistIds.push(id); $("[name=newArtist]", el).value = ""; $("[name=newArtist]", el).style.display = "none"; $("[data-addart]", el).style.display = "none"; renderArtists(); renderConflicts(); }
+    catch (er) { toast("Couldn't add artist: " + er.message, true); }
+  };
   $("[name=locationId]", el).onchange = (e) => {
     $("[data-newloc]", el).style.display = e.target.value === "__new" ? "" : "none";
+    $("[data-onceloc]", el).style.display = e.target.value === "__once" ? "" : "none";
+    if (e.target.value === "__once") $("[name=onceName]", el).focus();
     const l = byId("locations", e.target.value);
     if (l && l.travelMin && !Number($("[name=travelMin]", el).value)) $("[name=travelMin]", el).value = l.travelMin;
     readForm(); renderMembers(); renderEquip(); renderConflicts();
@@ -259,21 +281,24 @@ export function openEventEditor(id, preset = {}) {
     if (!st.start) return toast("Pick a date", true);
     const btn = $("[data-save]", el); btn.disabled = true; btn.textContent = "Saving…";
     try {
-      if (st.artistId === "__new") {
+      if ($("[name=newArtist]", el).style.display !== "none" && $("[name=newArtist]", el).value.trim()) {
         const n = $("[name=newArtist]", el).value.trim();
-        if (!n) { toast("Type the new artist's name", true); btn.disabled = false; btn.textContent = "Save"; return; }
-        st.artistId = await save("artists", null, { name: n, managed: false }, n);
+        st.artistIds.push(await save("artists", null, { name: n, managed: false }, n));
       }
       if (st.locationId === "__new") {
         const n = $("[name=newLocName]", el).value.trim();
         if (!n) { toast("Type the new location's name", true); btn.disabled = false; btn.textContent = "Save"; return; }
         st.locationId = await save("locations", null, { name: n, address: $("[name=newLocAddr]", el).value.trim(), travelMin: st.travelMin || 0 }, n);
       }
-      if (findConflicts({ ...st, id: ex?.id }).length) { renderConflicts(); btn.textContent = "Save"; return toast("Resolve the clashes first", true); }
-      if (!st.title) st.title = st.type === "meeting" ? `Team meeting – ${st.subtype || "Weekly sync"}` : [artistName(st.artistId), st.subtype || TYPES[st.type].label].filter(Boolean).join(" – ");
+      if (st.locationId === "__once") {
+        st.locationText = $("[name=onceName]", el).value.trim(); st.locationAddr = $("[name=onceAddr]", el).value.trim(); st.locationId = "";
+        if (!st.locationText && !st.locationAddr) { toast("Type the place or address", true); btn.disabled = false; btn.textContent = "Save"; return; }
+      }
+      if (findConflicts({ ...st, id: ex?.id, artistId: st.artistIds[0] || "" }).length) { renderConflicts(); btn.textContent = "Save"; return toast("Resolve the clashes first", true); }
+      if (!st.title) st.title = st.type === "meeting" ? `Team meeting – ${st.subtype || "Weekly sync"}` : [st.artistIds.map(artistName).join(" & "), st.subtype || TYPES[st.type].label].filter(Boolean).join(" – ");
       const data = {
-        type: st.type, subtype: st.subtype, title: st.title, artistId: st.artistId || "", status: st.status,
-        start: st.start, end: st.end, allDay: !!st.allDay, locationId: st.locationId || "", locationText: st.locationId ? "" : (st.locationText || ""),
+        type: st.type, subtype: st.subtype, title: st.title, artistId: st.artistIds[0] || "", artistIds: st.artistIds, status: st.status,
+        start: st.start, end: st.end, allDay: !!st.allDay, locationId: st.locationId || "", locationText: st.locationId ? "" : (st.locationText || ""), locationAddr: st.locationId ? "" : (st.locationAddr || ""),
         travelMin: st.travelMin || 0, memberIds: st.memberIds, equipmentIds: NO_GEAR.has(st.type) ? [] : st.equipmentIds, docIds: st.docIds, link: st.link || "",
         price: st.type === "meeting" || st.price === "" ? 0 : st.price, payments: st.payments.filter((p) => p.amount), brief: st.brief, notes: st.notes, callNotes: st.callNotes, deleted: false,
       };
@@ -304,7 +329,7 @@ async function writeCallSheet(e) {
   const loc = e.locationId ? byId("locations", e.locationId) : null;
   await setRaw("callsheets", e.shareToken, {
     eventId: e.id, title: e.title || "", type: TYPES[e.type]?.label || "", subtype: e.subtype || "", start: e.start, end: e.end, allDay: !!e.allDay,
-    artist: artistName(e.artistId), location: loc ? loc.name : e.locationText || "", address: loc ? loc.address || "" : "",
+    artist: artistNames(e), location: loc ? loc.name : e.locationText || "", address: loc ? loc.address || "" : e.locationAddr || "",
     crew, equipment: (e.equipmentIds || []).map(equipLabel), notes: e.callNotes || "", brief: e.brief || "", status: e.status || "planned", updatedAt: Date.now(),
   });
 }
@@ -336,7 +361,7 @@ function shareModal(id) {
 }
 
 // ─────────── History ───────────
-const FIELD_NAMES = { memberIds: "Team", equipmentIds: "Equipment", artistId: "Artist", locationId: "Location", travelMin: "Travel (min)", start: "Start", end: "End", allDay: "All day", callNotes: "Call sheet notes", subtype: "Kind", shareToken: "Call sheet link", locationText: "Location (Google)", managedSince: "Managed since", managedHistory: "Managed periods", renew: "Renew?", endDate: "End date", startDate: "Start date" };
+const FIELD_NAMES = { artistIds: "Artists", locationAddr: "Address", memberIds: "Team", equipmentIds: "Equipment", artistId: "Artist", locationId: "Location", travelMin: "Travel (min)", start: "Start", end: "End", allDay: "All day", callNotes: "Call sheet notes", subtype: "Kind", shareToken: "Call sheet link", locationText: "Location (Google)", managedSince: "Managed since", managedHistory: "Managed periods", renew: "Renew?", endDate: "End date", startDate: "Start date" };
 export function fmtChangeValue(f, v) {
   if (v === "" || v === undefined) return "—";
   let p = v; try { p = JSON.parse(v); } catch (_) {}
@@ -344,6 +369,7 @@ export function fmtChangeValue(f, v) {
   if (f === "memberIds" && Array.isArray(p)) return p.map(memberName).join(", ") || "—";
   if (f === "equipmentIds" && Array.isArray(p)) return p.map(equipLabel).join(", ") || "—";
   if (f === "artistId") return artistName(v) || v;
+  if (f === "artistIds" && Array.isArray(p)) return p.map(artistName).join(" & ") || "—";
   if (f === "locationId") return byId("locations", v)?.name || v;
   if (f === "payments" && Array.isArray(p)) return p.map((x) => money(x.amount) + (x.date ? " (" + x.date + ")" : "")).join(", ") || "—";
   if (f === "managedHistory" && Array.isArray(p)) return p.map((x) => `${x.from || "?"} → ${x.to || "now"}`).join(", ");

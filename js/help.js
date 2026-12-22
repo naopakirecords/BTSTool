@@ -1,4 +1,4 @@
-import { showWelcome, showWhatsNew, GCAL_HELP, TASKS_HELP } from "./onboard.js?v=15";
+import { showWelcome, showWhatsNew, GCAL_HELP, TASKS_HELP } from "./onboard.js?v=16";
 export function renderHelp(root) {
   root.innerHTML = `<div class="topbar"><h1>Help</h1><div class="btns"><button class="btn" data-news>✨ What&#39;s new</button><button class="btn primary" data-tour>▶ Welcome tour & install steps</button></div></div>
   <div class="card help">
@@ -39,10 +39,10 @@ export function renderHelp(root) {
   <ol>
     <li>Press <b>+ Shoot</b> (Home, Production, Calendar or ＋ on mobile).</li>
     <li><b>Kind</b> – music video, visualizer, social content…</li>
-    <li><b>Artist</b> – pick from the list, or choose “+ New artist…” and type the name. The artist gets a profile automatically.</li>
+    <li><b>Artist(s)</b> – pick from the list, or choose “+ New artist…” and type the name (it gets a profile automatically). For a <b>collab</b>, use “+ Add another artist” to add more; tap an artist chip to remove it.</li>
     <li><b>Title</b> – optional. If empty it becomes “Artist – Kind”, e.g. “Valentino – Music video”.</li>
     <li><b>Date, start time and hours</b> – e.g. 22 Nov, 18:00, 4 hours.</li>
-    <li><b>Location</b> – pick a saved location or “+ New location…”. <b>Travel time</b> is minutes each way. The tool blocks that time before and after the shoot for the people and gear on it.</li>
+    <li><b>Location</b> – most shoots are somewhere new: choose <b>📍 One-time location</b> and type the place and address (it isn't saved to the Locations list). For places you use again (e.g. the studio) pick a saved one or “+ New saved location”. <b>Travel time</b> is minutes each way. The tool blocks that time before and after the shoot for the people and gear on it.</li>
     <li><b>Team</b> – tap the people who will be there. Anyone marked <i>busy</i> is already booked at that time.</li>
     <li><b>Equipment</b> – tap every item you're bringing. Items marked <i>booked</i> are at another booking at the same time. Faded items are in repair, lent out or broken.</li>
     <li><b>Notes</b> – brief/shot list, internal notes, and call sheet notes (the only notes the artist can see).</li>

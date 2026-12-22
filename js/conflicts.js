@@ -1,5 +1,5 @@
-import { S, events, byId, memberName, artistName, equipLabel, locName } from "./store.js?v=15";
-import { fmtDT, fmtTime, startOfDay, addDays } from "./util.js?v=15";
+import { S, events, byId, memberName, artistName, equipLabel, locName, artistIdsOf } from "./store.js?v=16";
+import { fmtDT, fmtTime, startOfDay, addDays } from "./util.js?v=16";
 
 const active = (e) => !e.deleted && e.status !== "cancelled" && e.start && e.end;
 export const windowOf = (e) => { const t = (Number(e.travelMin) || 0) * 6e4; return [e.start - t, e.end + t]; };
@@ -24,7 +24,8 @@ export function findConflicts(c, list = events()) {
     if (o.id === c.id || !active(o) || !overlaps(c, o)) continue;
     for (const m of c.memberIds || []) if ((o.memberIds || []).includes(m)) out.push({ kind: "member", id: m, other: o, msg: `${memberName(m)} is already on ${evLabel(o)}.` });
     for (const q of c.equipmentIds || []) if ((o.equipmentIds || []).includes(q)) out.push({ kind: "equipment", id: q, other: o, msg: `${equipLabel(q)} is already booked for ${evLabel(o)}.` });
-    if (c.artistId && c.artistId === o.artistId) out.push({ kind: "artist", id: c.artistId, other: o, msg: `${artistName(c.artistId)} is already booked for ${evLabel(o)}.` });
+    const oa = artistIdsOf(o);
+    for (const a of (c.artistIds || artistIdsOf(c))) if (oa.includes(a)) out.push({ kind: "artist", id: a, other: o, msg: `${artistName(a)} is already booked for ${evLabel(o)}.` });
     if (c.locationId && c.locationId === o.locationId) out.push({ kind: "location", id: c.locationId, other: o, msg: `${locName(c)} is already in use for ${evLabel(o)}.` });
   }
   return out;

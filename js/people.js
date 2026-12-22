@@ -1,15 +1,15 @@
-import { S, byId, events, save, remove, live, artistName, memberName, setRaw, callScript, scriptReady } from "./store.js?v=15";
-import { createLogin, auth, sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential, signOut } from "./firebase.js?v=15";
-import { eventRow, bindEventRows, openEventEditor, owedOf, paidOf, historyModal, activityHTML } from "./events.js?v=15";
-import { openDocUpload, docRow, bindDocRows } from "./misc.js?v=15";
-import { showWelcome } from "./onboard.js?v=15";
-import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=15";
-import { expenseRow, bindExpenseRows, openExpenseEditor, occurrences } from "./expenses.js?v=15";
-import { esc, $, $$, modal, toast, confirmBox, opt, val, fmtDate, fmtDay, money, todayISO, daysUntil, TYPES, CONTRACT_TYPES, linkify, hoursOf } from "./util.js?v=15";
+import { S, byId, events, save, remove, live, artistName, memberName, hasArtist, setRaw, callScript, scriptReady } from "./store.js?v=16";
+import { createLogin, auth, sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential, signOut } from "./firebase.js?v=16";
+import { eventRow, bindEventRows, openEventEditor, owedOf, paidOf, historyModal, activityHTML } from "./events.js?v=16";
+import { openDocUpload, docRow, bindDocRows } from "./misc.js?v=16";
+import { showWelcome } from "./onboard.js?v=16";
+import { openTaskEditor, relatedTasksHTML, bindTaskCards } from "./tasks.js?v=16";
+import { expenseRow, bindExpenseRows, openExpenseEditor, occurrences } from "./expenses.js?v=16";
+import { esc, $, $$, modal, toast, confirmBox, opt, val, fmtDate, fmtDay, money, todayISO, daysUntil, TYPES, CONTRACT_TYPES, linkify, hoursOf } from "./util.js?v=16";
 
 // ─────────── Artists ───────────
 export function artistStats(a) {
-  const evs = events().filter((e) => e.artistId === a.id && e.status !== "cancelled");
+  const evs = events().filter((e) => hasArtist(e, a.id) && e.status !== "cancelled");
   const projects = evs.filter((e) => e.type === "shoot" || e.type === "recording");
   const past = projects.filter((e) => e.end < Date.now());
   const first = projects.length ? Math.min(...projects.map((e) => e.start)) : null;
@@ -137,7 +137,7 @@ export function openArtistEditor(id) {
     if (!id) location.hash = "#/artist/" + nid;
   };
   id && ($("[data-del]", el).onclick = async () => {
-    const n = events().filter((e) => e.artistId === id).length;
+    const n = events().filter((e) => hasArtist(e, id)).length;
     if (!(await confirmBox(`Delete ${a.name}?${n ? ` ${n} bookings stay but will lose the artist link.` : ""}`, "Delete"))) return;
     await remove("artists", id, a.name); m.close(); location.hash = "#/artists";
   });
@@ -200,7 +200,7 @@ export function renderManagement(root) {
   root.innerHTML = `<div class="topbar"><h1>Management</h1><div class="btns"><button class="btn" data-newc>+ Contract</button><button class="btn primary" data-newe>+ Meeting / drop / gig</button></div></div>
     <h2>Managed artists</h2>
     <div class="grid" style="margin-bottom:18px">${managed.map((a) => {
-      const next = events().filter((e) => e.artistId === a.id && e.end >= now && e.status !== "cancelled").sort((x, y) => x.start - y.start)[0];
+      const next = events().filter((e) => hasArtist(e, a.id) && e.end >= now && e.status !== "cancelled").sort((x, y) => x.start - y.start)[0];
       const ct = S.contracts.filter((c) => c.artistId === a.id).sort((x, y) => (y.endDate || "").localeCompare(x.endDate || ""))[0];
       return `<div class="card" data-a="${esc(a.id)}" style="cursor:pointer;margin:0"><h2>★ ${esc(a.name)}</h2><div class="muted" style="font-size:.88rem">${esc(a.genre || "")}</div>
         <div style="font-size:.86rem;margin-top:8px">${next ? `Next: <b>${esc(next.title)}</b> · ${esc(fmtDate(next.start))}` : '<span class="dim">Nothing planned</span>'}</div>

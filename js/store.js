@@ -1,6 +1,6 @@
-import { db, auth, collection, doc, onSnapshot, writeBatch, query, orderBy, limit, deleteDoc, setDoc } from "./firebase.js?v=15";
-import { CONFIG } from "./config.js?v=15";
-import { uid } from "./util.js?v=15";
+import { db, auth, collection, doc, onSnapshot, writeBatch, query, orderBy, limit, deleteDoc, setDoc } from "./firebase.js?v=16";
+import { CONFIG } from "./config.js?v=16";
+import { uid } from "./util.js?v=16";
 
 export const COLS = ["members", "artists", "contracts", "events", "equipment", "locations", "docs", "links", "expenses", "tasks", "taskComments"];
 export const S = { user: null, me: null, activity: [], loaded: new Set() };
@@ -36,7 +36,11 @@ export const events = () => S.events.filter((e) => !e.deleted);
 export const memberName = (email) => byId("members", email)?.name || email || "";
 export const artistName = (id) => byId("artists", id)?.name || "";
 export const equipLabel = (id) => { const q = byId("equipment", id); return q ? `${q.number ? q.number + " · " : ""}${q.name}` : "(removed item)"; };
-export const locName = (e) => (e.locationId && byId("locations", e.locationId)?.name) || e.locationText || "";
+/** All artists on a booking (new field artistIds; older bookings only have artistId). */
+export const artistIdsOf = (e) => (e && Array.isArray(e.artistIds) && e.artistIds.length ? e.artistIds : e && e.artistId ? [e.artistId] : []);
+export const artistNames = (e) => artistIdsOf(e).map(artistName).filter(Boolean).join(" & ");
+export const hasArtist = (e, id) => artistIdsOf(e).includes(id);
+export const locName = (e.locationId && byId("locations", e.locationId)?.name) || e.locationText || "";
 
 const META = new Set(["updatedAt", "updatedBy", "updatedByName", "createdAt", "createdBy", "syncedAt", "gcalUpdated", "gcalId", "source"]);
 const short = (v) => { if (v === undefined || v === null || v === "") return ""; const s = typeof v === "string" ? v : JSON.stringify(v); return s.length > 400 ? s.slice(0, 400) + "…" : s; };

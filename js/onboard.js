@@ -1,5 +1,5 @@
-import { S } from "./store.js?v=15";
-import { esc, $, $$, modal } from "./util.js?v=15";
+import { S } from "./store.js?v=16";
+import { esc, $, $$, modal } from "./util.js?v=16";
 
 const KEY = "bts-welcome-v1";
 const NEWS_KEY = "bts-news-seen";
@@ -100,6 +100,7 @@ export const GCAL_HELP = `
 
 /* What's new: add an entry here with every update; people who already did the tour get a pop-up once. */
 export const WHATS_NEW = [
+  { id: "2026-12-collab-onetime-loc", date: "Dec 2026", title: "🎤🎤 Collabs & one-time locations", body: `<ul><li><b>Several artists on one booking:</b> in a shoot or session, pick an artist, then use <b>“+ Add another artist (collab)”</b> to add more. Tap an artist's chip to remove them. The booking shows on every artist's profile, and the double-booking check covers all of them.</li><li><b>One-time locations:</b> in Location choose <b>“📍 One-time location – just for this booking”</b> and type the place and address. It isn't added to the saved Locations list. Use <b>“+ New saved location”</b> only for places you'll use again, like the studio.</li></ul>` },
   { id: "2026-12-new-event-email", date: "Dec 2026", title: "📧 Email when something new is added", body: `<p>Whenever someone adds a new <b>shoot, recording session, team meeting or management item</b> (in BTS or in the shared BTS Google calendar), everyone on the team now gets an email right away with the date, time, place, artist, team and gear, and a button to open it in BTS. You no longer have to wait for the Sunday summary. If you don't see these emails, check Spam/Promotions and mark them “Not spam”.</p>` },
   { id: "2026-12-icon", date: "Dec 2026", title: "🔄 New BTS app icon", body: `<p>BTS now uses the new <b>NAOPAKI seal</b> as its icon (browser tab and home screen).</p><ul><li><b>Android / computer:</b> the installed app picks up the new icon by itself within a day or so.</li><li><b>iPhone:</b> iPhones keep the old icon. To get the new one, press and hold the BTS icon → <b>Remove App</b> → <b>Remove from Home Screen</b>, then open the site in Safari again and do <b>Share → Add to Home Screen</b>. You stay logged in.</li></ul>` },
   { id: "2026-11-tasks", date: "Nov 2026", title: "✅ Tasks – shared to-do list", body: TASKS_HELP },
